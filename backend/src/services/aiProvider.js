@@ -1,6 +1,7 @@
 import '../config.js';
 import {
   buildCodePrompt,
+  buildCodePromptForLanguage,
   buildTestPrompt,
   buildConfidencePrompt,
   stripMarkdownFences,
@@ -25,67 +26,23 @@ export function consumeProviderWarning() {
 }
 
 const MOCK_CODE_SAMPLES = {
-  default: `import java.util.*;
-
-public class Solution {
-    public static Object solve(Object input) {
-        if (input == null) return null;
-        if (input instanceof List) {
-            List<?> list = (List<?>) input;
-            List<Object> reversed = new ArrayList<>();
-            for (int i = list.size() - 1; i >= 0; i--) {
-                reversed.add(list.get(i));
-            }
-            return reversed;
-        }
-        if (input instanceof String) {
-            return new StringBuilder((String) input).reverse().toString();
-        }
-        return input;
-    }
-}`,
-  reverse: `import java.util.*;
-
-public class Solution {
-    public static Object solve(Object input) {
-        if (!(input instanceof List)) {
-            throw new IllegalArgumentException("Input must be a list");
-        }
-        List<?> list = (List<?>) input;
-        List<Object> reversed = new ArrayList<>();
-        for (int i = list.size() - 1; i >= 0; i--) {
-            reversed.add(list.get(i));
-        }
-        return reversed;
-    }
-}`,
-  sum: `import java.util.*;
-
-public class Solution {
-    public static Object solve(Object input) {
-        if (!(input instanceof List)) return 0;
-        List<?> list = (List<?>) input;
-        int sum = 0;
-        for (Object o : list) {
-            if (o instanceof Number) sum += ((Number) o).intValue();
-        }
-        return sum;
-    }
-}`,
+  default: `module.exports = function(input) {
+  if (input === null || input === undefined) return null;
+  if (Array.isArray(input)) return [...input].reverse();
+  if (typeof input === 'string') return input.split('').reverse().join('');
+  return input;
+};`,
+  reverse: `module.exports = function(input) {
+  if (!Array.isArray(input)) throw new Error('Input must be an array');
+  return input.slice().reverse();
+};`,
+  sum: `module.exports = function(input) {
+  if (!Array.isArray(input)) return 0;
+  return input.reduce((a, b) => a + b, 0);
+};`,
 };
 
-const MOCK_TESTS = [
-  { id: 't1', input: [1, 2, 3], category: 'normal', description: 'Standard array', expected: [3, 2, 1] },
-  { id: 't2', input: [], category: 'edge', description: 'Empty array', expected: [] },
-  { id: 't3', input: [1], category: 'boundary', description: 'Single element', expected: [1] },
-  { id: 't4', input: null, category: 'null_empty', description: 'Null input', expected: null },
-  { id: 't5', input: 'hello', category: 'normal', description: 'String input', expected: 'olleh' },
-  { id: 't6', input: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], category: 'large', description: 'Larger array', expected: [10, 9, 8, 7, 6, 5, 4, 3, 2, 1] },
-  { id: 't7', input: undefined, category: 'null_empty', description: 'Undefined input', expected: null },
-  { id: 't8', input: 'not-an-array', category: 'invalid', description: 'Invalid type for strict reverse', expected: null },
-  { id: 't9', input: [-1, 0, 1], category: 'boundary', description: 'Boundary values', expected: [1, 0, -1] },
-  { id: 't10', input: [1, 1, 1], category: 'edge', description: 'Duplicate elements', expected: [1, 1, 1] },
-];
+import { buildHeuristicTestCases } from './heuristicTestCases.js';
 
 function detectProvider() {
   const preferred = process.env.AI_PROVIDER;
@@ -118,6 +75,11 @@ function buildProviderChain() {
 let activeProvider = detectProvider();
 let activeModel = getModelForProvider(activeProvider);
 
+function getEffectiveConfiguredProvider() {
+  const chain = buildProviderChain();
+  return chain.find((p) => p !== 'mock') ?? 'mock';
+}
+
 function getModelForProvider(provider) {
   switch (provider) {
     case 'openrouter':
@@ -144,7 +106,14 @@ export function getActiveModel() {
 }
 
 export function getProviderInfo() {
-  const info = { provider: activeProvider, model: activeModel };
+  const configuredProvider = getEffectiveConfiguredProvider();
+  const configuredModel = getModelForProvider(configuredProvider);
+  const info = {
+    provider: configuredProvider,
+    model: configuredModel,
+    lastUsedProvider: activeProvider,
+    lastUsedModel: activeModel,
+  };
   if (process.env.OPENROUTER_API_KEY) {
     info.openrouter = { model: process.env.OPENROUTER_MODEL || 'openai/gpt-oss-120b:free' };
   }
@@ -241,8 +210,8 @@ function mockGenerateCode(prompt) {
   return MOCK_CODE_SAMPLES.default;
 }
 
-function mockGenerateTests(_prompt, _code) {
-  return MOCK_TESTS.map((t) => ({ ...t }));
+function mockGenerateTests(prompt, _code) {
+  return buildHeuristicTestCases(prompt);
 }
 
 function mockConfidence(_prompt, _code, passRate) {
@@ -266,7 +235,7 @@ async function callProvider(prompt, type = 'code') {
       activeModel = getModelForProvider(provider);
       if (provider === 'mock') {
         if (type === 'code') return { result: mockGenerateCode(prompt), provider: 'mock', model: 'offline-fallback' };
-        if (type === 'tests') return { result: JSON.stringify(mockGenerateTests()), provider: 'mock', model: 'offline-fallback' };
+        if (type === 'tests') return { result: JSON.stringify(mockGenerateTests(prompt)), provider: 'mock', model: 'offline-fallback' };
         if (type === 'confidence') return { result: JSON.stringify(mockConfidence()), provider: 'mock', model: 'offline-fallback' };
         return { result: '', provider: 'mock', model: 'offline-fallback' };
       }
@@ -290,12 +259,12 @@ async function callProvider(prompt, type = 'code') {
   throw new Error('All AI providers failed');
 }
 
-export async function generateCodeFromAI(prompt) {
-  const fullPrompt = buildCodePrompt(prompt);
+export async function generateCodeFromAI(prompt, language = 'javascript') {
+  const fullPrompt = buildCodePromptForLanguage(prompt, language);
   const { result, provider, model } = await callProvider(fullPrompt, 'code');
   activeProvider = provider;
   activeModel = model;
-  return { code: result, provider, model, warning: consumeProviderWarning() };
+  return { code: stripMarkdownFences(result), provider, model, warning: consumeProviderWarning() };
 }
 
 export async function generateTestsFromAI(prompt, code) {

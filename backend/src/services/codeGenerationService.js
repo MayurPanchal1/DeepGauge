@@ -1,5 +1,18 @@
 import { generateCodeFromAI } from './aiProvider.js';
-import { normalizeJavaCode, validateJavaSyntax } from './promptTemplates.js';
+import {
+  normalizeJavaScriptCode,
+  validateJavaScriptSyntax,
+  normalizeJavaCode,
+  validateJavaSyntax,
+  getTargetLanguage,
+} from './promptTemplates.js';
+
+const JS_FALLBACK = `module.exports = function(input) {
+  if (input === null || input === undefined) return null;
+  if (Array.isArray(input)) return input.slice().reverse();
+  if (typeof input === 'string') return input.split('').reverse().join('');
+  return input;
+};`;
 
 const JAVA_FALLBACK = `import java.util.*;
 
@@ -9,31 +22,25 @@ public class Solution {
         if (input instanceof List) {
             List<?> list = (List<?>) input;
             List<Object> reversed = new ArrayList<>();
-            for (int i = list.size() - 1; i >= 0; i--) {
-                reversed.add(list.get(i));
-            }
+            for (int i = list.size() - 1; i >= 0; i--) reversed.add(list.get(i));
             return reversed;
-        }
-        if (input instanceof String) {
-            return new StringBuilder((String) input).reverse().toString();
         }
         return input;
     }
 }`;
 
 export async function generateCode(prompt) {
-  const { code: rawCode, provider, model, warning } = await generateCodeFromAI(prompt);
-  let code = normalizeJavaCode(rawCode);
+  const language = getTargetLanguage();
+  const { code: rawCode, provider, model, warning } = await generateCodeFromAI(prompt, language);
 
-  if (!validateJavaSyntax(code)) {
-    code = JAVA_FALLBACK;
+  let code = rawCode;
+  if (language === 'java') {
+    code = normalizeJavaCode(rawCode);
+    if (!validateJavaSyntax(code)) code = JAVA_FALLBACK;
+  } else {
+    code = normalizeJavaScriptCode(rawCode);
+    if (!validateJavaScriptSyntax(code)) code = JS_FALLBACK;
   }
 
-  return {
-    code,
-    language: 'java',
-    provider,
-    model,
-    warning,
-  };
+  return { code, language, provider, model, warning };
 }

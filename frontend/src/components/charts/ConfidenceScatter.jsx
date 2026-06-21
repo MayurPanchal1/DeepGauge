@@ -26,10 +26,17 @@ export default function ConfidenceScatter({ data }) {
           <YAxis type="number" dataKey="accuracy" name="Accuracy" unit="%" domain={[0, 100]} tick={{ fill: '#8b949e' }} />
           <ZAxis range={[80, 200]} />
           <Tooltip
-            contentStyle={{ background: '#161b22', border: '1px solid #30363d' }}
+            contentStyle={{
+              background: '#161b22',
+              border: '1px solid #30363d',
+              borderRadius: 6,
+              color: '#e6edf3',
+            }}
+            labelStyle={{ color: '#e6edf3' }}
+            itemStyle={{ color: '#c9d1d9' }}
             formatter={(value, name) => [`${value}%`, name]}
           />
-          <Legend />
+          <Legend wrapperStyle={{ color: '#8b949e' }} />
           <Scatter name="Categories" data={chartData} fill="#58a6ff" />
         </ScatterChart>
       </ResponsiveContainer>

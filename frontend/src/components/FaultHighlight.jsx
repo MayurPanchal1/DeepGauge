@@ -6,7 +6,7 @@ const SEVERITY_COLORS = {
   low: '#58a6ff',
 };
 
-export default function FaultHighlight({ code, faultLines = [], language = 'java', provider, model }) {
+export default function FaultHighlight({ code, faultLines = [], language = 'javascript', provider, model }) {
   const lines = code.split('\n');
   const faultMap = {};
   faultLines.forEach((f) => {

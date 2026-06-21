@@ -131,7 +131,7 @@ DeepGauge/
 
 4. Redeploy after adding env vars.
 
-**Note:** Vercel serverless does not include a JVM, so **Java test execution** is unavailable in production. Code generation, test case generation, and the dashboard UI work; run `npm run dev` locally for full test execution.
+**Note:** The platform generates **JavaScript** by default so the full pipeline (generate → test → analyze) works on Vercel serverless. Set `CODE_LANGUAGE=java` in `.env` for local Java generation (requires JDK for test execution).
 
 ## AI Provider Priority
 

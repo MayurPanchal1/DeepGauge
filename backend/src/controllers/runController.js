@@ -14,17 +14,17 @@ export async function handleRunTests(req, res) {
     if (!session.code) return res.status(400).json({ error: 'Generate code first' });
     if (!session.testCases?.length) return res.status(400).json({ error: 'Generate tests first' });
 
-    const results = await runTestSuite(session.code, session.testCases, session.language || 'java');
+    const results = await runTestSuite(session.code, session.testCases, session.language || 'javascript');
     const consistency = await runConsistencyCheck(
       session.code,
       session.testCases,
       consistencyRuns,
-      session.language || 'java',
+      session.language || 'javascript',
     );
 
     let mutations = null;
     if (runMutations) {
-      mutations = await runMutationTesting(session.code, session.testCases, session.language || 'java');
+      mutations = await runMutationTesting(session.code, session.testCases, session.language || 'javascript');
     }
 
     const faultLines = await localizeFaults(session.code, results, mutations);
@@ -84,7 +84,7 @@ export async function handleMutate(req, res) {
       return res.status(400).json({ error: 'Need code and test cases' });
     }
 
-    const mutations = await runMutationTesting(session.code, session.testCases, session.language || 'java');
+    const mutations = await runMutationTesting(session.code, session.testCases, session.language || 'javascript');
     const faultLines = await localizeFaults(session.code, session.results || [], mutations);
     updateSession(sessionId, { mutations, faultLines });
 

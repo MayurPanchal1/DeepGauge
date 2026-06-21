@@ -3,7 +3,7 @@ import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import FaultHighlight from './FaultHighlight';
 
-export default function CodeDisplay({ code, language = 'java', provider, model, faultLines = [] }) {
+export default function CodeDisplay({ code, language = 'javascript', provider, model, faultLines = [] }) {
   if (!code) return null;
 
   if (faultLines.length > 0) {
@@ -28,7 +28,7 @@ export default function CodeDisplay({ code, language = 'java', provider, model, 
       </Stack>
       <Box sx={{ borderRadius: 1, overflow: 'hidden' }}>
         <SyntaxHighlighter
-          language="java"
+          language="javascript"
           style={vscDarkPlus}
           customStyle={{ margin: 0, fontSize: '0.85rem', fontFamily: '"JetBrains Mono", monospace' }}
         >

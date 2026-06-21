@@ -15,7 +15,7 @@ export default function PromptInput({ prompt, onChange, onSubmit, loading }) {
         AI Code Generation
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        Enter a programming task. The AI will generate Java code for evaluation.
+        Enter a programming task. The AI will generate JavaScript code that runs on Vercel and locally.
       </Typography>
       <TextField
         fullWidth

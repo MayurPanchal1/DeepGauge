@@ -22,7 +22,7 @@ function MetricCard({ label, value, color = 'primary' }) {
 export default function DashboardPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { sessionId, metrics: ctxMetrics, setMetrics } = useSession();
+  const { sessionId, metrics: ctxMetrics, setMetrics, setProvider, setModel } = useSession();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const metrics = ctxMetrics;
@@ -39,11 +39,15 @@ export default function DashboardPage() {
     if (!ctxMetrics) {
       setLoading(true);
       getMetrics(sessionId)
-        .then((data) => setMetrics(data.metrics))
+        .then((data) => {
+          setMetrics(data.metrics);
+          if (data.provider) setProvider(data.provider);
+          if (data.model) setModel(data.model);
+        })
         .catch((err) => setError(err.response?.data?.error || err.message))
         .finally(() => setLoading(false));
     }
-  }, [sessionId, ctxMetrics, navigate, setMetrics]);
+  }, [sessionId, ctxMetrics, navigate, setMetrics, setProvider, setModel]);
 
   if (!sessionId) return null;
 

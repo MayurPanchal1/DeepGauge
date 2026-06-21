@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, useCallback } from 'react';
+import { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import { healthCheck } from '../services/api';
 
 const SessionContext = createContext(null);
 
@@ -6,7 +7,7 @@ export function SessionProvider({ children }) {
   const [sessionId, setSessionId] = useState(null);
   const [prompt, setPrompt] = useState('');
   const [code, setCode] = useState('');
-  const [language, setLanguage] = useState('java');
+  const [language, setLanguage] = useState('javascript');
   const [provider, setProvider] = useState('');
   const [model, setModel] = useState('');
   const [testCases, setTestCases] = useState([]);
@@ -18,11 +19,20 @@ export function SessionProvider({ children }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
+  useEffect(() => {
+    healthCheck()
+      .then((data) => {
+        if (data.provider) setProvider(data.provider);
+        if (data.model) setModel(data.model);
+      })
+      .catch(() => {});
+  }, []);
+
   const reset = useCallback(() => {
     setSessionId(null);
     setPrompt('');
     setCode('');
-    setLanguage('java');
+    setLanguage('javascript');
     setProvider('');
     setModel('');
     setTestCases([]);

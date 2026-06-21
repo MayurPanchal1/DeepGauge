@@ -8,7 +8,7 @@ export function createSession(data = {}) {
   const session = {
     prompt: '',
     code: '',
-    language: 'java',
+    language: 'javascript',
     provider: '',
     model: '',
     testCases: [],

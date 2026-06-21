@@ -40,7 +40,7 @@ export default function HomePage() {
       const data = await generateCode(prompt, sessionId);
       setSessionId(data.sessionId);
       setCode(data.code);
-      setLanguage(data.language || 'java');
+      setLanguage(data.language || 'javascript');
       setProvider(data.provider);
       setModel(data.model || '');
       if (data.warning) setWarning(data.warning);
@@ -105,6 +105,13 @@ export default function HomePage() {
       </Typography>
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+      {provider === 'mock' && model === 'offline-fallback' && (
+        <Alert severity="info" sx={{ mb: 2 }}>
+          Running in offline mock mode — no live AI provider is configured. Add{' '}
+          <code>OPENROUTER_API_KEY</code> and <code>AI_PROVIDER=openrouter</code> in your Vercel
+          project settings, then redeploy.
+        </Alert>
+      )}
       {warning && <Alert severity="warning" sx={{ mb: 2 }}>{warning}</Alert>}
 
       <PromptInput

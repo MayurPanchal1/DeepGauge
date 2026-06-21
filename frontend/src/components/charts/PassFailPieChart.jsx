@@ -32,8 +32,17 @@ export default function PassFailPieChart({ data }) {
               <Cell key={i} fill={COLORS[i]} />
             ))}
           </Pie>
-          <Tooltip contentStyle={{ background: '#161b22', border: '1px solid #30363d' }} />
-          <Legend />
+          <Tooltip
+            contentStyle={{
+              background: '#161b22',
+              border: '1px solid #30363d',
+              borderRadius: 6,
+              color: '#e6edf3',
+            }}
+            labelStyle={{ color: '#e6edf3' }}
+            itemStyle={{ color: '#c9d1d9' }}
+          />
+          <Legend wrapperStyle={{ color: '#8b949e' }} />
         </PieChart>
       </ResponsiveContainer>
     </Paper>

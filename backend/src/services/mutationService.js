@@ -5,8 +5,8 @@ const MUTATION_OPS = [
   { name: 'comparison_weaken', pattern: /<=/g, replacement: '<' },
   { name: 'comparison_weaken2', pattern: />=/g, replacement: '>' },
   { name: 'boolean_flip', pattern: /\btrue\b/g, replacement: 'false' },
-  { name: 'off_by_one', pattern: /return\s+(\w+)\s*;/g, replacement: 'return $1 + 1;' },
-  { name: 'loop_bound', pattern: /i\s*>\s*0/g, replacement: 'i >= 0' },
+  { name: 'off_by_one', pattern: /return\s+(\w+)/g, replacement: 'return $1 + 1' },
+  { name: 'slice_bug', pattern: /\.slice\(\)/g, replacement: '.slice(1)' },
 ];
 
 function generateMutants(code) {
@@ -33,7 +33,7 @@ function isMutantKilled(mutantResults, originalResults) {
   });
 }
 
-export async function runMutationTesting(code, testCases, language = 'java') {
+export async function runMutationTesting(code, testCases, language = 'javascript') {
   const mutants = generateMutants(code);
   if (mutants.length === 0) {
     return { mutants: [], killed: 0, survived: 0, score: 1, details: [] };
